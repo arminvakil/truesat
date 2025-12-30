@@ -4,25 +4,25 @@ module Utils {
   import Int32
 
   method newInitializedSeq(n: Int32.t, d: Int32.t) returns (r : array<Int32.t>)
-    requires 0 < n;
-    ensures r.Length == n as int;
-    ensures forall j :: 0 <= j < r.Length ==> r[j] == d;
-    ensures fresh(r);
+    requires 0 < n
+    ensures r.Length == n as int
+    ensures forall j :: 0 <= j < r.Length ==> r[j] == d
+    ensures fresh(r)
   {
     r := new Int32.t[n];
 
     var index : Int32.t := 0;
     while (index < n)
-      invariant 0 <= index as int <= r.Length == n as int;
-      invariant forall j :: 0 <= j < index ==> r[j] == d;    
-      decreases n - index;
+      invariant 0 <= index as int <= r.Length == n as int
+      invariant forall j :: 0 <= j < index ==> r[j] == d    
+      decreases n - index
     {
       r[index] := d;
       index := index + 1;
     }
   }
 
-  function method abs(literal: Int32.t) : Int32.t {
+  function abs(literal: Int32.t) : (res:Int32.t) {
     if literal < 0 then - literal else literal
   }
 
@@ -36,8 +36,8 @@ module Utils {
   /* }*/
   
   lemma prop_seq_predicate(q : int, abc : seq<Int32.t>) 
-    requires forall j :: j in abc ==> 0 <= j as int < q;
-    ensures forall j :: 0 <= j < |abc| ==> 0 <= abc[j] as int < q;
+    requires forall j :: j in abc ==> 0 <= j as int < q
+    ensures forall j :: 0 <= j < |abc| ==> 0 <= abc[j] as int < q
   {
     assert forall j :: 0 <= j < |abc| ==> 
               abc[j] in abc ==> 0 <= abc[j] as int < q;
@@ -70,8 +70,7 @@ module Utils {
   lemma CardinalityRangeSet(lo: Int32.t, hi: Int32.t)
       requires 0 <= lo <= hi
       decreases hi - lo
-      ensures |RangeSet(lo, hi)| == if lo >= hi then 0 else (hi - lo) 
-        as int
+      ensures |RangeSet(lo, hi)| == if lo >= hi then 0 else (hi - lo) as int
   {
       if lo < hi {
           assert RangeSet(lo, hi) == {lo} + RangeSet(lo + 1, hi);

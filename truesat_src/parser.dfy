@@ -12,21 +12,21 @@ module Useless {
   }
 
   class Parser {
-    var content : array<char>;
-    var contentLength : Int32.t;
-    var cursor : Int32.t;
+    var content : array<char>
+    var contentLength : Int32.t
+    var cursor : Int32.t
 
     constructor(c : array<char>) 
-      requires valid'(c);
-      ensures valid();
+      requires valid'(c)
+      ensures valid()
     {
-      content := c; 
+      content := c;
       contentLength := c.Length as Int32.t;
       cursor := 0;
     }
 
     predicate valid() 
-      reads `content, content, `contentLength, `cursor;
+      reads `content, content, `contentLength, `cursor
     {
       valid'(content) && 
       contentLength as int == content.Length &&
@@ -34,13 +34,13 @@ module Useless {
     }
 
     method skipLine()
-      requires valid();
-      modifies `cursor;
-      ensures valid();
-      ensures old(cursor) <= cursor;
+      requires valid()
+      modifies `cursor
+      ensures valid()
+      ensures old(cursor) <= cursor
     {
       while (cursor < contentLength && content[cursor] != '\n')
-        invariant 0 <= cursor <= contentLength;
+        invariant 0 <= cursor <= contentLength
       {
         cursor := cursor + 1;
       }
@@ -51,28 +51,28 @@ module Useless {
     }
 
     method toNextNumber()
-      requires valid();
-      modifies `cursor;
-      ensures valid();
-      ensures old(cursor) <= cursor;
+      requires valid()
+      modifies `cursor
+      ensures valid()
+      ensures old(cursor) <= cursor
       ensures cursor < contentLength ==>
-        (content[cursor] == '-' || ('0' <= content[cursor] <= '9'));
+        (content[cursor] == '-' || ('0' <= content[cursor] <= '9'))
     {
       while (cursor < contentLength && !('0' <= content[cursor] <= '9' || content[cursor] == '-'))
-        invariant 0 <= cursor <= contentLength;
+        invariant 0 <= cursor <= contentLength
       {
         cursor := cursor + 1;
       }
     }
 
     method extractNumber() returns (res : Maybe<Int32.t>)
-      requires valid();
+      requires valid()
       requires cursor < contentLength ==>
-        (content[cursor] == '-' || ('0' <= content[cursor] <= '9'));
-      modifies `cursor;
-      ensures valid();
-      ensures old(cursor) <= cursor;
-      ensures res.Just? ==> old(cursor) < cursor;
+        (content[cursor] == '-' || ('0' <= content[cursor] <= '9'))
+      modifies `cursor
+      ensures valid()
+      ensures old(cursor) <= cursor
+      ensures res.Just? ==> old(cursor) < cursor
     {
       var number := 0;
       var isNegative : bool := false;
@@ -87,8 +87,8 @@ module Useless {
       }
 
       while (cursor < contentLength && ('0' <= content[cursor] <= '9'))
-        invariant 0 <= cursor <= contentLength;
-        invariant 0 <= number <= Int32.max;
+        invariant 0 <= cursor <= contentLength
+        invariant 0 <= number <= Int32.max
       {
         var digit : Int32.t := content[cursor] as Int32.t - '0' as Int32.t;
         if (number <= (Int32.max - digit) / 10) {
@@ -109,11 +109,11 @@ module Useless {
     }
 
     method parse() returns (result: Maybe<(Int32.t, seq<seq<Int32.t>>)>)
-      requires valid();
-      modifies `cursor;
+      requires valid()
+      modifies `cursor
 
       ensures result.Just? ==>
-        InputPredicate.valid(result.value);
+        InputPredicate.valid(result.value)
     {
       var variablesCount : Int32.t := 0;
       var clausesCount : Int32.t := 0;
@@ -125,21 +125,21 @@ module Useless {
 
       var contentLength : Int32.t := content.Length as Int32.t;
       while (cursor < contentLength) 
-        modifies `cursor, clause;
+        modifies `cursor, clause
 
-        invariant 0 <= cursor <= contentLength;
-        invariant InputPredicate.checkClauses(variablesCount, clauses);
-        invariant InputPredicate.sortedClauses(clauses);
-        invariant clause.Length <= Int32.max as int;
+        invariant 0 <= cursor <= contentLength
+        invariant InputPredicate.checkClauses(variablesCount, clauses)
+        invariant InputPredicate.sortedClauses(clauses)
+        invariant clause.Length <= Int32.max as int
         invariant forall z :: 0 <= z < clauseLength ==> (
             (clause[z] < 0 && 0 < -clause[z] <= variablesCount) ||
-            (clause[z] > 0 && 0 < clause[z] <= variablesCount));
+            (clause[z] > 0 && 0 < clause[z] <= variablesCount))
         invariant forall x, y :: 0 <= x < y < clauseLength ==>
             clause[x] < clause[y]
-        invariant ok ==>  0 < variablesCount < Int32.max;
-        invariant InputPredicate.countLiterals(clauses) == literalsCount as int;
+        invariant ok ==>  0 < variablesCount < Int32.max
+        invariant InputPredicate.countLiterals(clauses) == literalsCount as int
 
-        decreases contentLength - cursor;
+        decreases contentLength - cursor
       {
         var oldCursor := cursor;
         if (content[cursor] == 'c') {
@@ -203,16 +203,16 @@ module Useless {
                     clauseLength := clauseLength + 1;
                     var k : Int32.t := clauseLength-1;
                     while (0 < k && clause[k-1] > clause[k]) 
-                      modifies clause;
-                      invariant 0 <= k <= clauseLength; 
+                      modifies clause
+                      invariant 0 <= k <= clauseLength
                       invariant forall z :: 0 <= z < clauseLength ==> (
                           (clause[z] < 0 && 0 < -clause[z] <= variablesCount) ||
-                          (clause[z] > 0 && 0 < clause[z] <= variablesCount));
+                          (clause[z] > 0 && 0 < clause[z] <= variablesCount))
                       invariant forall x, y :: 0 <= x < y < clauseLength && x != k && y != k ==>
-                          clause[x] < clause[y];
+                          clause[x] < clause[y]
                       invariant forall x, y :: k <= x < y < clauseLength ==>
-                          clause[x] < clause[y];
-                      decreases k;
+                          clause[x] < clause[y]
+                      decreases k
                     {
                       var aux := clause[k];
                       clause[k] := clause[k-1];

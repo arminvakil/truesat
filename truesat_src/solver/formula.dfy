@@ -8,18 +8,18 @@ class Formula extends DataStructures {
     variablesCount : Int32.t,
     clauses : seq<seq<Int32.t>>
   )
-    requires InputPredicate.valid((variablesCount, clauses));
+    requires InputPredicate.valid((variablesCount, clauses))
 
-    ensures valid();
+    ensures valid()
     ensures this.variablesCount == variablesCount
     ensures this.clauses == clauses
     ensures fresh(this.traceVariable) && fresh(this.traceValue) &&
       fresh(this.traceDLStart) && fresh(this.traceDLEnd) &&
       fresh(this.clauseLength) && fresh(this.trueLiteralsCount) &&
       fresh(this.falseLiteralsCount) && fresh(this.positiveLiteralsToClauses) &&
-      fresh(this.negativeLiteralsToClauses) && fresh(this.truthAssignment);
+      fresh(this.negativeLiteralsToClauses) && fresh(this.truthAssignment)
 
-    ensures this.decisionLevel == -1;
+    ensures this.decisionLevel == -1
   {
     assert 0 < variablesCount < Int32.max;
     assert 0 < |clauses| <= Int32.max as int;
@@ -53,11 +53,11 @@ class Formula extends DataStructures {
 
     var k : Int32.t := 0;
     while (k < this.clausesCount)
-      modifies this.clauseLength;
-      invariant this.clauseLength.Length == this.clausesCount as int;
+      modifies this.clauseLength
+      invariant this.clauseLength.Length == this.clausesCount as int
       invariant (forall i : Int32.t :: 0 <= i < k <= this.clausesCount ==>
-                  this.clauseLength[i] as int == |clauses[i]|);
-      invariant 0 <= k <= this.clausesCount;
+                  this.clauseLength[i] as int == |clauses[i]|)
+      invariant 0 <= k <= this.clausesCount
     {
       this.clauseLength[k] := |this.clauses[k]| as Int32.t;
       k := k + 1;
@@ -65,11 +65,11 @@ class Formula extends DataStructures {
 
     var index : Int32.t := 0;
     while (index < variablesCount)
-      modifies truthAssignment;
-      invariant 0 <= index <= variablesCount;
-      invariant forall j :: 0 <= j < index ==> truthAssignment[j] == -1;
+      modifies truthAssignment
+      invariant 0 <= index <= variablesCount
+      invariant forall j :: 0 <= j < index ==> truthAssignment[j] == -1
       invariant forall j :: 0 <= j < index && truthAssignment[j] == -1 ==>
-                  (j, false) !in assignmentsTrace && (j, true) !in assignmentsTrace;
+                  (j, false) !in assignmentsTrace && (j, true) !in assignmentsTrace
     {
       truthAssignment[index] := -1;
       assert (index, true) !in assignmentsTrace;
@@ -87,10 +87,10 @@ class Formula extends DataStructures {
   }
 
   lemma inputPredicate_countLiterals(cI : Int32.t)
-    requires validVariablesCount();
-    requires validClauses();
-    requires 0 <= cI <= clausesCount;
-    ensures countLiterals(cI) == InputPredicate.countLiterals(clauses[..cI]);
+    requires validVariablesCount()
+    requires validClauses()
+    requires 0 <= cI <= clausesCount
+    ensures countLiterals(cI) == InputPredicate.countLiterals(clauses[..cI])
   {
     if (cI == 0) {}
     else {
@@ -105,33 +105,33 @@ class Formula extends DataStructures {
   }
 
   method createTFLArrays()
-    requires validReferences();
-    requires validVariablesCount();
-    requires validAssignmentTrace();
-    requires validTruthAssignment();
-    requires validClauses();
+    requires validReferences()
+    requires validVariablesCount()
+    requires validAssignmentTrace()
+    requires validTruthAssignment()
+    requires validClauses()
 
-    requires trueLiteralsCount.Length == |clauses|;
-    requires falseLiteralsCount.Length == |clauses|;
+    requires trueLiteralsCount.Length == |clauses|
+    requires falseLiteralsCount.Length == |clauses|
 
     requires forall value :: 0 <= value < truthAssignment.Length ==>
-                truthAssignment[value] == -1;
+                truthAssignment[value] == -1
 
-    modifies trueLiteralsCount, falseLiteralsCount;
+    modifies trueLiteralsCount, falseLiteralsCount
 
-    ensures validTrueLiteralsCount(truthAssignment[..]);
-    ensures validFalseLiteralsCount(truthAssignment[..]);
+    ensures validTrueLiteralsCount(truthAssignment[..])
+    ensures validFalseLiteralsCount(truthAssignment[..])
   {
     var i : Int32.t := 0;
 
     while (i < clausesCount)
-      invariant 0 <= i <= clausesCount;
+      invariant 0 <= i <= clausesCount
       invariant forall j :: 0 <= j < i ==>
-          trueLiteralsCount[j] == countTrueLiterals(truthAssignment[..], clauses[j]);
+          trueLiteralsCount[j] == countTrueLiterals(truthAssignment[..], clauses[j])
       invariant forall j :: 0 <= j < i ==>
-          falseLiteralsCount[j] == countFalseLiterals(truthAssignment[..], clauses[j]);
+          falseLiteralsCount[j] == countFalseLiterals(truthAssignment[..], clauses[j])
 
-      decreases clausesCount - i;
+      decreases clausesCount - i
     {
       prop_countTrueLiterals_initialTruthAssignment(truthAssignment[..], clauses[i]);
       trueLiteralsCount[i] := 0;
@@ -144,51 +144,51 @@ class Formula extends DataStructures {
   }
 
   method createPositiveLiteralsToClauses()
-    requires validReferences();
-    requires validVariablesCount();
-    requires validClauses();
-    requires positiveLiteralsToClauses.Length == variablesCount as int;
+    requires validReferences()
+    requires validVariablesCount()
+    requires validClauses()
+    requires positiveLiteralsToClauses.Length == variablesCount as int
 
-    modifies positiveLiteralsToClauses;
+    modifies positiveLiteralsToClauses
 
-    ensures validPositiveLiteralsToClauses();
+    ensures validPositiveLiteralsToClauses()
   {
     var variable := 0;
 
     while (variable < variablesCount)
-      invariant 0 <= variable <= variablesCount;
+      invariant 0 <= variable <= variablesCount
 
       invariant forall v :: 0 <= v < variable ==>
-        validPositiveLiteralToClause(v, positiveLiteralsToClauses[v]);
+        validPositiveLiteralToClause(v, positiveLiteralsToClauses[v])
 
       invariant forall v :: 0 <= v < variable ==>
-        |positiveLiteralsToClauses[v]| <= clausesCount as int;
+        |positiveLiteralsToClauses[v]| <= clausesCount as int
 
-      decreases variablesCount - variable;
+      decreases variablesCount - variable
     {
       positiveLiteralsToClauses[variable] := [];
 
       var clauseIndex : Int32.t := 0;
       while (clauseIndex < clausesCount)
-        invariant 0 <= clauseIndex <= clausesCount;
+        invariant 0 <= clauseIndex <= clausesCount
 
         invariant forall v :: 0 <= v < variable ==>
-          validPositiveLiteralToClause(v, positiveLiteralsToClauses[v]);
+          validPositiveLiteralToClause(v, positiveLiteralsToClauses[v])
         invariant forall v :: 0 <= v < variable ==>
-          |positiveLiteralsToClauses[v]| <= clausesCount as int;
-        invariant |positiveLiteralsToClauses[variable]| <= clauseIndex as int;
+          |positiveLiteralsToClauses[v]| <= clausesCount as int
+        invariant |positiveLiteralsToClauses[variable]| <= clauseIndex as int
 
-        invariant Utils.valuesBoundedBy(positiveLiteralsToClauses[variable], 0, |clauses|);
+        invariant Utils.valuesBoundedBy(positiveLiteralsToClauses[variable], 0, |clauses|)
         invariant |positiveLiteralsToClauses[variable]| > 0 ==>
-                    positiveLiteralsToClauses[variable][|positiveLiteralsToClauses[variable]|-1] < clauseIndex;
-        invariant Utils.orderedAsc(positiveLiteralsToClauses[variable]);
+                    positiveLiteralsToClauses[variable][|positiveLiteralsToClauses[variable]|-1] < clauseIndex
+        invariant Utils.orderedAsc(positiveLiteralsToClauses[variable])
         invariant forall cI :: cI in positiveLiteralsToClauses[variable] ==>
-                    variable+1 in clauses[cI];
+                    variable+1 in clauses[cI]
         invariant forall cI :: 0 <= cI < clauseIndex ==>
                     cI !in positiveLiteralsToClauses[variable] ==>
-                      variable+1 !in clauses[cI];
+                      variable+1 !in clauses[cI]
 
-        decreases clausesCount - clauseIndex;
+        decreases clausesCount - clauseIndex
       {
         if (variable+1 in clauses[clauseIndex]) {
           positiveLiteralsToClauses[variable] :=
@@ -203,52 +203,52 @@ class Formula extends DataStructures {
   }
 
   method createNegativeLiteralsToClauses()
-    requires validReferences();
-    requires validVariablesCount();
-    requires validClauses();
-    requires negativeLiteralsToClauses.Length == variablesCount as int;
+    requires validReferences()
+    requires validVariablesCount()
+    requires validClauses()
+    requires negativeLiteralsToClauses.Length == variablesCount as int
 
-    modifies negativeLiteralsToClauses;
+    modifies negativeLiteralsToClauses
 
-    ensures validNegativeLiteralsToClauses();
+    ensures validNegativeLiteralsToClauses()
   {
     var variable : Int32.t := 0;
 
     while (variable < variablesCount)
-      invariant 0 <= variable <= variablesCount;
+      invariant 0 <= variable <= variablesCount
       invariant forall v :: 0 <= v < variable ==>
-                  validNegativeLiteralsToClause(v, negativeLiteralsToClauses[v]);
+                  validNegativeLiteralsToClause(v, negativeLiteralsToClauses[v])
       invariant forall v :: 0 <= v < variable ==>
-                  |negativeLiteralsToClauses[v]| <= clausesCount as int;
+                  |negativeLiteralsToClauses[v]| <= clausesCount as int
 
-      decreases variablesCount - variable;
+      decreases variablesCount - variable
     {
       negativeLiteralsToClauses[variable] := [];
 
       var clauseIndex : Int32.t := 0;
       while (clauseIndex < clausesCount)
-        invariant 0 <= clauseIndex <= clausesCount;
+        invariant 0 <= clauseIndex <= clausesCount
 
         invariant forall v :: 0 <= v < variable ==>
-                    validNegativeLiteralsToClause(v, negativeLiteralsToClauses[v]);
+                    validNegativeLiteralsToClause(v, negativeLiteralsToClauses[v])
 
         invariant forall v :: 0 <= v < variable ==>
-                    |negativeLiteralsToClauses[v]| <= clausesCount as int;
+                    |negativeLiteralsToClauses[v]| <= clausesCount as int
 
-        invariant |negativeLiteralsToClauses[variable]| <= clauseIndex as int;
+        invariant |negativeLiteralsToClauses[variable]| <= clauseIndex as int
 
 
-        invariant Utils.valuesBoundedBy(negativeLiteralsToClauses[variable], 0, |clauses|);
+        invariant Utils.valuesBoundedBy(negativeLiteralsToClauses[variable], 0, |clauses|)
         invariant |negativeLiteralsToClauses[variable]| > 0 ==>
-                    negativeLiteralsToClauses[variable][|negativeLiteralsToClauses[variable]|-1] < clauseIndex;
-        invariant Utils.orderedAsc(negativeLiteralsToClauses[variable]);
+                    negativeLiteralsToClauses[variable][|negativeLiteralsToClauses[variable]|-1] < clauseIndex
+        invariant Utils.orderedAsc(negativeLiteralsToClauses[variable])
         invariant forall cI :: cI in negativeLiteralsToClauses[variable] ==>
-                    -variable-1 in clauses[cI];
+                    -variable-1 in clauses[cI]
         invariant forall cI :: 0 <= cI < clauseIndex ==>
                     cI !in negativeLiteralsToClauses[variable] ==>
-                      -variable-1 !in clauses[cI];
+                      -variable-1 !in clauses[cI]
 
-        decreases |clauses| - clauseIndex as int;
+        decreases |clauses| - clauseIndex as int
       {
         if (-variable-1 in clauses[clauseIndex]) {
           negativeLiteralsToClauses[variable] :=
@@ -263,32 +263,32 @@ class Formula extends DataStructures {
   }
 
   method revertLastDecisionLevel()
-    requires valid();
-    requires 0 <= decisionLevel;
+    requires valid()
+    requires 0 <= decisionLevel
 
     modifies `assignmentsTrace, `decisionLevel, truthAssignment, trueLiteralsCount,
-             falseLiteralsCount, traceDLEnd;
+             falseLiteralsCount, traceDLEnd
 
-    ensures decisionLevel == old(decisionLevel) - 1;
-    ensures assignmentsTrace == old(assignmentsTrace) - old(getDecisionLevel(decisionLevel));
-    ensures valid();
+    ensures decisionLevel == old(decisionLevel) - 1
+    ensures assignmentsTrace == old(assignmentsTrace) - old(getDecisionLevel(decisionLevel))
+    ensures valid()
     ensures forall i :: 0 <= i <= decisionLevel ==>
-      old(getDecisionLevel(i)) == getDecisionLevel(i);
+      old(getDecisionLevel(i)) == getDecisionLevel(i)
     ensures decisionLevel > -1 ==>
-      traceDLStart[decisionLevel] < traceDLEnd[decisionLevel];
+      traceDLStart[decisionLevel] < traceDLEnd[decisionLevel]
   {
     ghost var k : Int32.t := traceDLEnd[decisionLevel]-1;
 
     while (traceDLStart[decisionLevel] < traceDLEnd[decisionLevel])
       modifies `assignmentsTrace, traceDLEnd, truthAssignment,
-               trueLiteralsCount, falseLiteralsCount;
+               trueLiteralsCount, falseLiteralsCount
 
-      invariant traceDLStart[decisionLevel]-1 <= k < traceDLEnd[decisionLevel];
-      invariant k == traceDLEnd[decisionLevel]-1;
+      invariant traceDLStart[decisionLevel]-1 <= k < traceDLEnd[decisionLevel]
+      invariant k == traceDLEnd[decisionLevel]-1
 
-      invariant valid();
+      invariant valid()
       invariant forall i :: 0 <= i < decisionLevel ==>
-        old(getDecisionLevel(i)) == getDecisionLevel(i);
+        old(getDecisionLevel(i)) == getDecisionLevel(i)
     {
       removeLastVariable();
       k := k - 1;
@@ -300,16 +300,16 @@ class Formula extends DataStructures {
   }
 
   method removeLastVariable()
-    requires valid();
-    requires 0 <= decisionLevel < variablesCount;
-    requires traceDLStart[decisionLevel] < traceDLEnd[decisionLevel];
+    requires valid()
+    requires 0 <= decisionLevel < variablesCount
+    requires traceDLStart[decisionLevel] < traceDLEnd[decisionLevel]
     modifies `assignmentsTrace,
-             traceDLEnd, truthAssignment, trueLiteralsCount, falseLiteralsCount;
+             traceDLEnd, truthAssignment, trueLiteralsCount, falseLiteralsCount
 
-    ensures traceDLEnd[decisionLevel] == old(traceDLEnd[decisionLevel]) - 1;
-    ensures valid();
+    ensures traceDLEnd[decisionLevel] == old(traceDLEnd[decisionLevel]) - 1
+    ensures valid()
     ensures forall i :: 0 <= i < decisionLevel ==>
-      old(getDecisionLevel(i)) == getDecisionLevel(i);
+      old(getDecisionLevel(i)) == getDecisionLevel(i)
   {
     forall_validAssignmentTrace_traceDLEndStrictlyOrdered();
     var k : Int32.t := traceDLEnd[decisionLevel]-1;
@@ -350,22 +350,22 @@ class Formula extends DataStructures {
     var i : Int32.t := 0;
     var len := |positivelyImpactedClauses| as Int32.t;
     while (i < len)
-      modifies trueLiteralsCount;
+      modifies trueLiteralsCount
 
-      invariant len as int == |positivelyImpactedClauses|;
-      invariant 0 <= i <= len;
+      invariant len as int == |positivelyImpactedClauses|
+      invariant 0 <= i <= len
 
       invariant forall i' :: 0 <= i' < clausesCount && i' !in positivelyImpactedClauses ==>
         trueLiteralsCount[i']
-          == countTrueLiterals(newTau, clauses[i']);
+          == countTrueLiterals(newTau, clauses[i'])
 
       invariant forall i' :: 0 <= i' < i ==>
         trueLiteralsCount[positivelyImpactedClauses[i']]
-          == countTrueLiterals(newTau, clauses[positivelyImpactedClauses[i']]);
+          == countTrueLiterals(newTau, clauses[positivelyImpactedClauses[i']])
 
       invariant forall i' :: i <= i' < len ==>
         trueLiteralsCount[positivelyImpactedClauses[i']]
-          == countTrueLiterals(previousTau, clauses[positivelyImpactedClauses[i']]);
+          == countTrueLiterals(previousTau, clauses[positivelyImpactedClauses[i']])
     {
       var clauseIndex := positivelyImpactedClauses[i];
       ghost var clause := clauses[clauseIndex];
@@ -396,37 +396,37 @@ class Formula extends DataStructures {
     i := 0;
 
     len := |negativelyImpactedClauses| as Int32.t;
-    modify falseLiteralsCount {
+    {
     while (i < len)
-      modifies falseLiteralsCount;
-      invariant 0 <= i <= len;
+      modifies falseLiteralsCount
+      invariant 0 <= i <= len
 
       invariant forall i' :: 0 <= i' < i ==>
         falseLiteralsCount[negativelyImpactedClauses[i']]
-          == countFalseLiterals(newTau, clauses[negativelyImpactedClauses[i']]);
+          == countFalseLiterals(newTau, clauses[negativelyImpactedClauses[i']])
 
       invariant forall i' :: i <= i' < len ==>
         falseLiteralsCount[negativelyImpactedClauses[i']]
-          == countFalseLiterals(previousTau, clauses[negativelyImpactedClauses[i']]);
+          == countFalseLiterals(previousTau, clauses[negativelyImpactedClauses[i']])
 
       invariant forall i' :: 0 <= i' < clausesCount && i' !in negativelyImpactedClauses ==>
         falseLiteralsCount[i']
-          == countFalseLiterals(newTau, clauses[i']);
+          == countFalseLiterals(newTau, clauses[i'])
 
       invariant forall i' :: 0 <= i' < clausesCount && i' !in positivelyImpactedClauses ==>
         trueLiteralsCount[i']
-          == countTrueLiterals(newTau, clauses[i']);
+          == countTrueLiterals(newTau, clauses[i'])
 
       invariant forall i' :: 0 <= i' < |positivelyImpactedClauses| ==>
         trueLiteralsCount[positivelyImpactedClauses[i']]
-          == countTrueLiterals(newTau, clauses[positivelyImpactedClauses[i']]);
+          == countTrueLiterals(newTau, clauses[positivelyImpactedClauses[i']])
 
       // invariant forall i' :: 0 <= i' < |positivelyImpactedClauses| ==>
       //   trueLiteralsCount[positivelyImpactedClauses[i']]
       //     == countTrueLiterals(previousTau, clauses[positivelyImpactedClauses[i']]);
-      invariant validTrueLiteralsCount(truthAssignment[..]);
+      invariant validTrueLiteralsCount(truthAssignment[..])
 
-      decreases len - i;
+      decreases len - i
     {
       var clauseIndex := negativelyImpactedClauses[i];
 
@@ -454,36 +454,36 @@ class Formula extends DataStructures {
   }
 
   method setVariable(variable : Int32.t, value : bool)
-    requires valid();
-    requires validVariable(variable);
-    requires truthAssignment[variable] == -1;
-    requires 0 <= decisionLevel; // not empty
+    requires valid()
+    requires validVariable(variable)
+    requires truthAssignment[variable] == -1
+    requires 0 <= decisionLevel // not empty
 
     modifies truthAssignment, traceVariable, traceValue,
              traceDLEnd, `assignmentsTrace, trueLiteralsCount,
-             falseLiteralsCount;
+             falseLiteralsCount
 
-    ensures valid();
+    ensures valid()
     ensures value == false ==> old(truthAssignment[..])[variable as int := 0]
-      == truthAssignment[..];
+      == truthAssignment[..]
     ensures value == true ==> old(truthAssignment[..])[variable as int := 1]
-      == truthAssignment[..];
-    ensures traceDLStart[decisionLevel] < traceDLEnd[decisionLevel];
-    ensures traceVariable[traceDLEnd[decisionLevel]-1] == variable;
-    ensures traceValue[traceDLEnd[decisionLevel]-1] == value;
+      == truthAssignment[..]
+    ensures traceDLStart[decisionLevel] < traceDLEnd[decisionLevel]
+    ensures traceVariable[traceDLEnd[decisionLevel]-1] == variable
+    ensures traceValue[traceDLEnd[decisionLevel]-1] == value
     ensures forall i :: 0 <= i < variablesCount && i != decisionLevel ==>
-              traceDLEnd[i] == old(traceDLEnd[i]);
+              traceDLEnd[i] == old(traceDLEnd[i])
     ensures forall i :: 0 <= i < variablesCount && i != old(traceDLEnd[decisionLevel]) ==>
-              traceVariable[i] == old(traceVariable[i]) && traceValue[i] == old(traceValue[i]);
+              traceVariable[i] == old(traceVariable[i]) && traceValue[i] == old(traceValue[i])
 		ensures forall x :: 0 <= x < old(traceDLEnd[decisionLevel]) ==>
-			traceVariable[x] == old(traceVariable[x]);
+			traceVariable[x] == old(traceVariable[x])
 
     ensures forall i :: 0 <= i < decisionLevel ==>
-      old(getDecisionLevel(i)) == getDecisionLevel(i);
+      old(getDecisionLevel(i)) == getDecisionLevel(i)
 
-    ensures assignmentsTrace == old(assignmentsTrace) + { (variable, value) };
+    ensures assignmentsTrace == old(assignmentsTrace) + { (variable, value) }
     ensures countUnsetVariables(truthAssignment[..]) + 1 ==
-      old(countUnsetVariables(truthAssignment[..]));
+      old(countUnsetVariables(truthAssignment[..]))
   {
     ghost var oldTau : seq<Int32.t> := truthAssignment[..];
 
@@ -531,22 +531,22 @@ class Formula extends DataStructures {
 
     var impactedClausesLen : Int32.t := |impactedClauses| as Int32.t;
     while (i < impactedClausesLen)
-      modifies trueLiteralsCount;
+      modifies trueLiteralsCount
 
-      invariant 0 <= i <= impactedClausesLen;
+      invariant 0 <= i <= impactedClausesLen
 
       invariant forall j : Int32.t :: 0 <= j < clausesCount && j !in impactedClauses
-        ==> trueLiteralsCount[j] == countTrueLiterals(newTau, clauses[j]);
+        ==> trueLiteralsCount[j] == countTrueLiterals(newTau, clauses[j])
 
       invariant forall j :: 0 <= j < i ==>
         trueLiteralsCount[impactedClauses[j]]
-          == countTrueLiterals(newTau, clauses[impactedClauses[j]]);
+          == countTrueLiterals(newTau, clauses[impactedClauses[j]])
 
       invariant forall j :: i <= j < impactedClausesLen ==>
         trueLiteralsCount[impactedClauses[j]]
-          == countTrueLiterals(oldTau, clauses[impactedClauses[j]]);
+          == countTrueLiterals(oldTau, clauses[impactedClauses[j]])
 
-      decreases impactedClausesLen - i;
+      decreases impactedClausesLen - i
     {
       var clauseIndex := impactedClauses[i];
 
@@ -588,22 +588,22 @@ class Formula extends DataStructures {
 
     var impactedClausesLen' : Int32.t := |impactedClauses'| as Int32.t;
     while (i' < impactedClausesLen')
-      modifies falseLiteralsCount;
+      modifies falseLiteralsCount
 
-      invariant 0 <= i' <= impactedClausesLen';
+      invariant 0 <= i' <= impactedClausesLen'
 
       invariant forall j : Int32.t :: 0 <= j < clausesCount && j !in impactedClauses'
-        ==> falseLiteralsCount[j] == countFalseLiterals(newTau, clauses[j]);
+        ==> falseLiteralsCount[j] == countFalseLiterals(newTau, clauses[j])
 
       invariant forall j :: 0 <= j < i' ==>
         falseLiteralsCount[impactedClauses'[j]] ==
-          countFalseLiterals(newTau, clauses[impactedClauses'[j]]);
+          countFalseLiterals(newTau, clauses[impactedClauses'[j]])
 
       invariant forall j :: i' <= j < impactedClausesLen' ==>
         falseLiteralsCount[impactedClauses'[j]] ==
-          countFalseLiterals(oldTau, clauses[impactedClauses'[j]]);
+          countFalseLiterals(oldTau, clauses[impactedClauses'[j]])
 
-      decreases impactedClausesLen' - i';
+      decreases impactedClausesLen' - i'
     {
       var clauseIndex := impactedClauses'[i'];
 
@@ -642,26 +642,26 @@ class Formula extends DataStructures {
   }
 
   lemma traceFull_variableInTrace(variable : Int32.t)
-    requires valid();
-    requires validVariable(variable);
-    requires 0 <= decisionLevel;
-    requires traceDLEnd[decisionLevel] == variablesCount;
+    requires valid()
+    requires validVariable(variable)
+    requires 0 <= decisionLevel
+    requires traceDLEnd[decisionLevel] == variablesCount
 
     ensures exists i :: 0 <= i < traceDLEnd[decisionLevel] &&
-      traceVariable[i] == variable;
+      traceVariable[i] == variable
   {
     var L : set<Int32.t>, R : set<Int32.t> := {}, Utils.RangeSet(0, variablesCount);
     var i : Int32.t := 0;
     Utils.CardinalityRangeSet(0, variablesCount);
 
     while (i < variablesCount)
-      invariant 0 <= i <= variablesCount;
-      invariant L == set j | 0 <= j < i :: traceVariable[j];
+      invariant 0 <= i <= variablesCount
+      invariant L == set j | 0 <= j < i :: traceVariable[j]
       invariant forall v :: 0 <= v < variablesCount ==>
-        v in L || v in R;
-      invariant |R| == (variablesCount - i) as int;
+        v in L || v in R
+      invariant |R| == (variablesCount - i) as int
 
-      decreases variablesCount - i;
+      decreases variablesCount - i
     {
       L, R := L + {traceVariable[i]}, R - {traceVariable[i]};
       i := i + 1;
@@ -671,14 +671,14 @@ class Formula extends DataStructures {
   }
 
   lemma existsUnsetLiteral_traceNotFull(variable : Int32.t)
-    requires valid();
-    requires validVariable(variable);
-    requires truthAssignment[variable] == -1;
-    requires 0 <= decisionLevel;
+    requires valid()
+    requires validVariable(variable)
+    requires truthAssignment[variable] == -1
+    requires 0 <= decisionLevel
 
-    ensures traceDLEnd[decisionLevel] < variablesCount;
+    ensures traceDLEnd[decisionLevel] < variablesCount
     ensures forall x :: x in assignmentsTrace ==>
-      x.0 != variable;
+      x.0 != variable
   {
     if (traceDLEnd[decisionLevel] == variablesCount) {
       traceFull_variableInTrace(variable);
@@ -712,27 +712,27 @@ class Formula extends DataStructures {
   }
 
   method addAssignment(variable : Int32.t, value : bool)
-    requires validVariablesCount();
-    requires validAssignmentTrace();
-    requires 0 <= decisionLevel;
-    requires 0 <= variable < variablesCount;
-    requires forall x :: x in assignmentsTrace ==> x.0 != variable; // not already assigned
-    requires traceDLEnd[decisionLevel] < variablesCount; // not full
+    requires validVariablesCount()
+    requires validAssignmentTrace()
+    requires 0 <= decisionLevel
+    requires 0 <= variable < variablesCount
+    requires forall x :: x in assignmentsTrace ==> x.0 != variable // not already assigned
+    requires traceDLEnd[decisionLevel] < variablesCount // not full
 
-    modifies `assignmentsTrace, traceDLEnd, traceVariable, traceValue;
+    modifies `assignmentsTrace, traceDLEnd, traceVariable, traceValue
 
-    ensures traceDLEnd[decisionLevel] == old(traceDLEnd[decisionLevel]) + 1;
-    ensures traceVariable[traceDLEnd[decisionLevel]-1] == variable;
-    ensures traceValue[traceDLEnd[decisionLevel]-1] == value;
+    ensures traceDLEnd[decisionLevel] == old(traceDLEnd[decisionLevel]) + 1
+    ensures traceVariable[traceDLEnd[decisionLevel]-1] == variable
+    ensures traceValue[traceDLEnd[decisionLevel]-1] == value
     ensures forall i :: 0 <= i < variablesCount && i != decisionLevel ==>
-              traceDLEnd[i] == old(traceDLEnd[i]);
+              traceDLEnd[i] == old(traceDLEnd[i])
     ensures forall i :: 0 <= i < variablesCount && i != old(traceDLEnd[decisionLevel]) ==>
-              traceVariable[i] == old(traceVariable[i]) && traceValue[i] == old(traceValue[i]);
-    ensures assignmentsTrace == old(assignmentsTrace) + { (variable, value) };
-    ensures validAssignmentTrace();
+              traceVariable[i] == old(traceVariable[i]) && traceValue[i] == old(traceValue[i])
+    ensures assignmentsTrace == old(assignmentsTrace) + { (variable, value) }
+    ensures validAssignmentTrace()
 
     ensures forall i :: 0 <= i < decisionLevel ==>
-      old(getDecisionLevel(i)) == getDecisionLevel(i);
+      old(getDecisionLevel(i)) == getDecisionLevel(i)
   {
     traceVariable[traceDLEnd[decisionLevel]] := variable;
     traceValue[traceDLEnd[decisionLevel]] := value;
@@ -744,17 +744,17 @@ class Formula extends DataStructures {
   }
 
   lemma forall_validAssignmentTrace_traceDLStartStrictlyOrdered()
-    requires 0 <= decisionLevel;
-    requires decisionLevel as int < traceDLStart.Length;
-    requires decisionLevel as int < traceDLEnd.Length;
+    requires 0 <= decisionLevel
+    requires decisionLevel as int < traceDLStart.Length
+    requires decisionLevel as int < traceDLEnd.Length
 
     ensures validVariablesCount() && validAssignmentTrace() ==>
       (forall i, j :: 0 <= i < j <= decisionLevel ==>
-        traceDLStart[i] < traceDLStart[j]);
+        traceDLStart[i] < traceDLStart[j])
   {
     if (validVariablesCount() && validAssignmentTrace()) {
       forall (i, j | 0 <= i < j <= decisionLevel)
-        ensures traceDLStart[i] < traceDLStart[j];
+        ensures traceDLStart[i] < traceDLStart[j]
       {
         validAssignmentTrace_traceDLStartStrictlyOrdered(i, j);
       }
@@ -762,12 +762,12 @@ class Formula extends DataStructures {
   }
 
   lemma validAssignmentTrace_traceDLStartStrictlyOrdered(i : Int32.t, j : Int32.t)
-    requires validVariablesCount();
-    requires validAssignmentTrace();
-    requires 0 <= i < j <= decisionLevel;
+    requires validVariablesCount()
+    requires validAssignmentTrace()
+    requires 0 <= i < j <= decisionLevel
 
-    ensures traceDLStart[i] < traceDLStart[j];
-    decreases decisionLevel - i;
+    ensures traceDLStart[i] < traceDLStart[j]
+    decreases decisionLevel - i
   {
     if (i == j - 1) {
     } else if (i < j - 1) {
@@ -776,18 +776,18 @@ class Formula extends DataStructures {
   }
 
   lemma forall_validAssignmentTrace_traceDLEndStrictlyOrdered()
-    requires 0 <= decisionLevel;
-    requires decisionLevel as int < traceDLStart.Length;
-    requires decisionLevel as int < traceDLEnd.Length;
-    requires traceDLStart[decisionLevel] < traceDLEnd[decisionLevel];
+    requires 0 <= decisionLevel
+    requires decisionLevel as int < traceDLStart.Length
+    requires decisionLevel as int < traceDLEnd.Length
+    requires traceDLStart[decisionLevel] < traceDLEnd[decisionLevel]
 
     ensures validVariablesCount() && validAssignmentTrace() ==>
       (forall i :: 0 <= i < decisionLevel ==>
-        traceDLEnd[i] < traceDLEnd[decisionLevel]);
+        traceDLEnd[i] < traceDLEnd[decisionLevel])
   {
     if (validVariablesCount() && validAssignmentTrace()) {
       forall (i | 0 <= i < decisionLevel)
-        ensures traceDLEnd[i] < traceDLEnd[decisionLevel];
+        ensures traceDLEnd[i] < traceDLEnd[decisionLevel]
       {
         validAssignmentTrace_traceDLEndStrictlyOrdered(i);
       }
@@ -795,14 +795,14 @@ class Formula extends DataStructures {
   }
 
   lemma validAssignmentTrace_traceDLEndStrictlyOrdered(i : Int32.t)
-    requires validVariablesCount();
-    requires validAssignmentTrace();
-    requires 0 <= i < decisionLevel;
-    requires traceDLStart[decisionLevel] < traceDLEnd[decisionLevel];
+    requires validVariablesCount()
+    requires validAssignmentTrace()
+    requires 0 <= i < decisionLevel
+    requires traceDLStart[decisionLevel] < traceDLEnd[decisionLevel]
 
-    ensures traceDLEnd[i] < traceDLEnd[decisionLevel];
+    ensures traceDLEnd[i] < traceDLEnd[decisionLevel]
 
-    decreases decisionLevel - i;
+    decreases decisionLevel - i
   {
     if (i == decisionLevel - 1) {
     } else if (i < decisionLevel - 1) {
@@ -811,19 +811,19 @@ class Formula extends DataStructures {
   }
 
   method increaseDecisionLevel()
-    requires validVariablesCount();
-    requires validAssignmentTrace();
-    requires decisionLevel < variablesCount - 1; // not full
-    requires decisionLevel >= 0 ==> traceDLStart[decisionLevel] < traceDLEnd[decisionLevel];
+    requires validVariablesCount()
+    requires validAssignmentTrace()
+    requires decisionLevel < variablesCount - 1 // not full
+    requires decisionLevel >= 0 ==> traceDLStart[decisionLevel] < traceDLEnd[decisionLevel]
 
-    modifies `decisionLevel, traceDLStart, traceDLEnd;
+    modifies `decisionLevel, traceDLStart, traceDLEnd
 
-    ensures decisionLevel == old(decisionLevel) + 1;
-    ensures validAssignmentTrace();
-    ensures traceDLStart[decisionLevel] == traceDLEnd[decisionLevel];
-    ensures getDecisionLevel(decisionLevel) == {};
+    ensures decisionLevel == old(decisionLevel) + 1
+    ensures validAssignmentTrace()
+    ensures traceDLStart[decisionLevel] == traceDLEnd[decisionLevel]
+    ensures getDecisionLevel(decisionLevel) == {}
     ensures forall i :: 0 <= i < decisionLevel ==>
-      old(getDecisionLevel(i)) == getDecisionLevel(i);
+      old(getDecisionLevel(i)) == getDecisionLevel(i)
   {
     decisionLevel := decisionLevel + 1;
 
@@ -844,27 +844,27 @@ class Formula extends DataStructures {
     reads `variablesCount, `decisionLevel, `traceDLStart,
           `traceDLEnd, `traceVariable, `traceValue,
           traceDLStart, traceDLEnd, traceVariable,
-          traceValue, `assignmentsTrace;
-    requires validVariablesCount();
+          traceValue, `assignmentsTrace
+    requires validVariablesCount()
     requires validAssignmentTrace()
-    requires -1 <= dL <= decisionLevel;
-    requires traceVariable.Length == variablesCount as int;
-    ensures getDecisionLevel(dL) <= assignmentsTrace;
+    requires -1 <= dL <= decisionLevel
+    requires traceVariable.Length == variablesCount as int
+    ensures getDecisionLevel(dL) <= assignmentsTrace
   {
     if dL == -1 then {}
     else (set j | j in assignmentsTrace && j.0 in traceVariable[traceDLStart[dL]..traceDLEnd[dL]])
   }
 
   method extractUnsetLiteralFromClause(clauseIndex : Int32.t) returns (literal : Int32.t)
-    requires valid();
-    requires 0 <= clauseIndex < clausesCount;
-    requires falseLiteralsCount[clauseIndex] < clauseLength[clauseIndex];
+    requires valid()
+    requires 0 <= clauseIndex < clausesCount
+    requires falseLiteralsCount[clauseIndex] < clauseLength[clauseIndex]
     requires trueLiteralsCount[clauseIndex] == 0 &&
-      falseLiteralsCount[clauseIndex] + 1 == clauseLength[clauseIndex];
+      falseLiteralsCount[clauseIndex] + 1 == clauseLength[clauseIndex]
 
-    ensures validLiteral(literal);
-    ensures literal in clauses[clauseIndex];
-    ensures truthAssignment[getVariableFromLiteral(literal)] == -1;
+    ensures validLiteral(literal)
+    ensures literal in clauses[clauseIndex]
+    ensures truthAssignment[getVariableFromLiteral(literal)] == -1
   {
     unitClause_existsUnsetLiteral(clauseIndex);
 
@@ -872,11 +872,11 @@ class Formula extends DataStructures {
 
     var clause := clauses[clauseIndex];
     while (i < clauseLength[clauseIndex])
-      invariant 0 <= i < clauseLength[clauseIndex];
+      invariant 0 <= i < clauseLength[clauseIndex]
       invariant exists literal :: literal in clause[i..]
-          && truthAssignment[getVariableFromLiteral(literal)] == -1;
+          && truthAssignment[getVariableFromLiteral(literal)] == -1
 
-      decreases clauseLength[clauseIndex] - i;
+      decreases clauseLength[clauseIndex] - i
     {
       if truthAssignment[getVariableFromLiteral(clause[i])] == -1 {
         return clause[i];
@@ -889,39 +889,39 @@ class Formula extends DataStructures {
   }
 
   method propagate(clauseIndex : Int32.t)
-    requires valid();
-    requires 0 <= decisionLevel; // not empty
-    requires 0 <= clauseIndex < clausesCount;
-    requires falseLiteralsCount[clauseIndex] < clauseLength[clauseIndex];
+    requires valid()
+    requires 0 <= decisionLevel // not empty
+    requires 0 <= clauseIndex < clausesCount
+    requires falseLiteralsCount[clauseIndex] < clauseLength[clauseIndex]
     requires trueLiteralsCount[clauseIndex] == 0 &&
-      falseLiteralsCount[clauseIndex] + 1 == clauseLength[clauseIndex];
+      falseLiteralsCount[clauseIndex] + 1 == clauseLength[clauseIndex]
 
     modifies truthAssignment, trueLiteralsCount,
              falseLiteralsCount, traceDLEnd, traceValue,
-             traceVariable, `assignmentsTrace;
+             traceVariable, `assignmentsTrace
 
-    ensures valid();
+    ensures valid()
 
     ensures forall x :: 0 <= x < old(traceDLEnd[decisionLevel]) ==>
-      traceVariable[x] == old(traceVariable[x]);
+      traceVariable[x] == old(traceVariable[x])
 
-    ensures traceDLStart[decisionLevel] < traceDLEnd[decisionLevel];
+    ensures traceDLStart[decisionLevel] < traceDLEnd[decisionLevel]
     ensures assignmentsTrace == old(assignmentsTrace) +
-      getDecisionLevel(decisionLevel);
+      getDecisionLevel(decisionLevel)
     ensures countUnsetVariables(truthAssignment[..]) <
-      old(countUnsetVariables(truthAssignment[..]));
-    ensures old(assignmentsTrace) <= assignmentsTrace;
+      old(countUnsetVariables(truthAssignment[..]))
+    ensures old(assignmentsTrace) <= assignmentsTrace
     ensures forall i :: 0 <= i < decisionLevel ==>
-      old(getDecisionLevel(i)) == getDecisionLevel(i);
+      old(getDecisionLevel(i)) == getDecisionLevel(i)
 
     ensures (
       ghost var tau := old(truthAssignment[..]);
 
       isSatisfiableExtend(tau) <==>
               isSatisfiableExtend(truthAssignment[..])
-    );
+    )
 
-		decreases countUnsetVariables(truthAssignment[..]), 1;
+		decreases countUnsetVariables(truthAssignment[..]), 1
   {
     ghost var tau'' := truthAssignment[..];
 
@@ -949,36 +949,36 @@ class Formula extends DataStructures {
   }
 
   method unitPropagation(variable : Int32.t, value : bool)
-    requires valid();
-    requires validVariable(variable);
-    requires 0 <= decisionLevel; // not empty
-    requires traceDLStart[decisionLevel] < traceDLEnd[decisionLevel];
+    requires valid()
+    requires validVariable(variable)
+    requires 0 <= decisionLevel // not empty
+    requires traceDLStart[decisionLevel] < traceDLEnd[decisionLevel]
 
     modifies truthAssignment, trueLiteralsCount,
              falseLiteralsCount, traceDLEnd, traceValue,
-             traceVariable, `assignmentsTrace;
+             traceVariable, `assignmentsTrace
 
-    ensures valid();
-    ensures traceDLStart[decisionLevel] < traceDLEnd[decisionLevel];
-		ensures old(assignmentsTrace) <= assignmentsTrace;
+    ensures valid()
+    ensures traceDLStart[decisionLevel] < traceDLEnd[decisionLevel]
+		ensures old(assignmentsTrace) <= assignmentsTrace
     ensures assignmentsTrace == old(assignmentsTrace) +
-      getDecisionLevel(decisionLevel);
+      getDecisionLevel(decisionLevel)
 		ensures forall x :: 0 <= x < old(traceDLEnd[decisionLevel]) ==>
-			traceVariable[x] == old(traceVariable[x]);
+			traceVariable[x] == old(traceVariable[x])
 
     ensures forall i :: 0 <= i < decisionLevel ==>
-      old(getDecisionLevel(i)) == getDecisionLevel(i);
+      old(getDecisionLevel(i)) == getDecisionLevel(i)
     ensures countUnsetVariables(truthAssignment[..]) <=
-      old(countUnsetVariables(truthAssignment[..]));
+      old(countUnsetVariables(truthAssignment[..]))
 
     ensures (
       ghost var tau := old(truthAssignment[..]);
 
       isSatisfiableExtend(tau) <==>
               isSatisfiableExtend(truthAssignment[..])
-							);
+							)
 
-		decreases countUnsetVariables(truthAssignment[..]), 2;
+		decreases countUnsetVariables(truthAssignment[..]), 2
   {
     var negativelyImpactedClauses := negativeLiteralsToClauses[variable];
     if (!value) {
@@ -988,21 +988,21 @@ class Formula extends DataStructures {
     var negativelyImpactedClausesLen : Int32.t := |negativelyImpactedClauses| as Int32.t;
 
     while (k < negativelyImpactedClausesLen)
-      invariant 0 <= k <= negativelyImpactedClausesLen;
-      invariant valid();
-			invariant decisionLevel == old(decisionLevel);
-      invariant traceDLStart[decisionLevel] < traceDLEnd[decisionLevel];
+      invariant 0 <= k <= negativelyImpactedClausesLen
+      invariant valid()
+			invariant decisionLevel == old(decisionLevel)
+      invariant traceDLStart[decisionLevel] < traceDLEnd[decisionLevel]
       invariant assignmentsTrace == old(assignmentsTrace) +
-        getDecisionLevel(decisionLevel);
+        getDecisionLevel(decisionLevel)
 			invariant countUnsetVariables(truthAssignment[..]) <=
-				old(countUnsetVariables(truthAssignment[..]));
+				old(countUnsetVariables(truthAssignment[..]))
 			invariant isSatisfiableExtend(old(truthAssignment[..])) <==>
-        isSatisfiableExtend(truthAssignment[..]);
+        isSatisfiableExtend(truthAssignment[..])
 			invariant forall x :: 0 <= x < old(traceDLEnd[decisionLevel]) ==>
-				traceVariable[x] == old(traceVariable[x]);
+				traceVariable[x] == old(traceVariable[x])
       invariant forall i :: 0 <= i < decisionLevel ==>
-        old(getDecisionLevel(i)) == getDecisionLevel(i);
-			decreases |negativelyImpactedClauses| - k as int;
+        old(getDecisionLevel(i)) == getDecisionLevel(i)
+			decreases |negativelyImpactedClauses| - k as int
     {
       var clauseIndex := negativelyImpactedClauses[k];
 
@@ -1018,32 +1018,32 @@ class Formula extends DataStructures {
   }
 
   method setLiteral(literal : Int32.t, value : bool)
-    requires valid();
-    requires validLiteral(literal);
-    requires getLiteralValue(truthAssignment[..], literal) == -1;
-    requires 0 <= decisionLevel; // not empty
+    requires valid()
+    requires validLiteral(literal)
+    requires getLiteralValue(truthAssignment[..], literal) == -1
+    requires 0 <= decisionLevel // not empty
 
     modifies truthAssignment, trueLiteralsCount,
              falseLiteralsCount, traceDLEnd, traceValue,
-             traceVariable, `assignmentsTrace;
+             traceVariable, `assignmentsTrace
 
-    ensures valid();
-    ensures traceDLStart[decisionLevel] < traceDLEnd[decisionLevel];
+    ensures valid()
+    ensures traceDLStart[decisionLevel] < traceDLEnd[decisionLevel]
     ensures forall x :: 0 <= x < old(traceDLEnd[decisionLevel]) ==>
-      traceVariable[x] == old(traceVariable[x]);
+      traceVariable[x] == old(traceVariable[x])
     ensures assignmentsTrace == old(assignmentsTrace) +
-      getDecisionLevel(decisionLevel);
+      getDecisionLevel(decisionLevel)
     ensures forall i :: 0 <= i < decisionLevel ==>
-      old(getDecisionLevel(i)) == getDecisionLevel(i);
+      old(getDecisionLevel(i)) == getDecisionLevel(i)
     ensures countUnsetVariables(truthAssignment[..]) <
-      old(countUnsetVariables(truthAssignment[..]));
+      old(countUnsetVariables(truthAssignment[..]))
     ensures (
       ghost var (variable, val) := convertLVtoVI(literal, value);
       isSatisfiableExtend(old(truthAssignment[..])[variable as int := val]) <==>
               isSatisfiableExtend(truthAssignment[..])
-    );
+    )
 
-    decreases countUnsetVariables(truthAssignment[..]), 0;
+    decreases countUnsetVariables(truthAssignment[..]), 0
   {
     ghost var (vari, val) := convertLVtoVI(literal, value);
     ghost var tau' := truthAssignment[..][vari as int := val];
@@ -1056,14 +1056,14 @@ class Formula extends DataStructures {
   }
 
   method chooseLiteral() returns (x : Int32.t)
-    requires valid();
-    requires !hasEmptyClause();
-    requires !isEmpty();
+    requires valid()
+    requires !hasEmptyClause()
+    requires !isEmpty()
 
-    ensures valid();
-    ensures validLiteral(x);
-    ensures truthAssignment[getVariableFromLiteral(x)] == -1;
-    ensures getLiteralValue(truthAssignment[..], x) == -1;
+    ensures valid()
+    ensures validLiteral(x)
+    ensures truthAssignment[getVariableFromLiteral(x)] == -1
+    ensures getLiteralValue(truthAssignment[..], x) == -1
   {
     notEmptyNoEmptyClauses_existUnsetLiteralInClauses();
 
@@ -1074,25 +1074,25 @@ class Formula extends DataStructures {
 
     var cI : Int32.t := 0;
     while (cI < clausesCount)
-      invariant 0 <= cI <= clausesCount;
+      invariant 0 <= cI <= clausesCount
       invariant !ok ==> counter == 0 && minim == Int32.max && (exists i', k' ::
         cI <= i' < clausesCount &&
         0 <= k' < |clauses[i']| &&
         trueLiteralsCount[i'] == 0 &&
         validLiteral(clauses[i'][k']) &&
         truthAssignment[getVariableFromLiteral(clauses[i'][k'])] == -1 &&
-        getLiteralValue(truthAssignment[..], clauses[i'][k']) == -1);
+        getLiteralValue(truthAssignment[..], clauses[i'][k']) == -1)
       invariant (exists i', k' ::
         0 <= i' < cI &&
         0 <= k' < |clauses[i']| &&
         trueLiteralsCount[i'] == 0 &&
         validLiteral(clauses[i'][k']) &&
         truthAssignment[getVariableFromLiteral(clauses[i'][k'])] == -1 &&
-        getLiteralValue(truthAssignment[..], clauses[i'][k']) == -1) ==> ok;
+        getLiteralValue(truthAssignment[..], clauses[i'][k']) == -1) ==> ok
       invariant ok ==> validLiteral(result) &&
            truthAssignment[getVariableFromLiteral(result)] == -1 &&
-           getLiteralValue(truthAssignment[..], result) == -1;
-      invariant 0 <= counter as int <= countLiterals(cI);
+           getLiteralValue(truthAssignment[..], result) == -1
+      invariant 0 <= counter as int <= countLiterals(cI)
     {
       var diff := clauseLength[cI] - falseLiteralsCount[cI];
 
@@ -1105,24 +1105,24 @@ class Formula extends DataStructures {
 
         var lI : Int32.t := 0;
         while (lI < clauseLength[cI])
-          invariant 0 <= lI <= clauseLength[cI];
+          invariant 0 <= lI <= clauseLength[cI]
           invariant !ok ==> counter == 0 && (exists k' ::
             lI as int <= k' < |clauses[cI]| &&
             trueLiteralsCount[cI] == 0 &&
             validLiteral(clauses[cI][k']) &&
             truthAssignment[getVariableFromLiteral(clauses[cI][k'])] == -1 &&
-            getLiteralValue(truthAssignment[..], clauses[cI][k']) == -1);
+            getLiteralValue(truthAssignment[..], clauses[cI][k']) == -1)
           invariant (exists k' ::
             0 <= k' < lI &&
             trueLiteralsCount[cI] == 0 &&
             validLiteral(clauses[cI][k']) &&
             truthAssignment[getVariableFromLiteral(clauses[cI][k'])] == -1 &&
-            getLiteralValue(truthAssignment[..], clauses[cI][k']) == -1) ==> ok;
+            getLiteralValue(truthAssignment[..], clauses[cI][k']) == -1) ==> ok
 
           invariant ok ==> validLiteral(result) &&
               truthAssignment[getVariableFromLiteral(result)] == -1 &&
-              getLiteralValue(truthAssignment[..], result) == -1;
-          invariant 0 <= counter as int <= countLiterals(cI) + lI as int;
+              getLiteralValue(truthAssignment[..], result) == -1
+          invariant 0 <= counter as int <= countLiterals(cI) + lI as int
         {
           countLiterals_monotone(cI);
           assert validLiteral(clauses[cI][lI]);
@@ -1149,14 +1149,14 @@ class Formula extends DataStructures {
   }
 
   lemma maybeClause_existUnsetLiteralInClause(clauseIndex : Int32.t)
-    requires valid();
-    requires 0 <= clauseIndex < clausesCount;
+    requires valid()
+    requires 0 <= clauseIndex < clausesCount
     requires trueLiteralsCount[clauseIndex] == 0
     requires falseLiteralsCount[clauseIndex] < clauseLength[clauseIndex]
 
     ensures exists j' :: 0 <= j' < clauseLength[clauseIndex] &&
                         validLiteral(clauses[clauseIndex][j']) &&
-        truthAssignment[getVariableFromLiteral(clauses[clauseIndex][j'])] == -1;
+        truthAssignment[getVariableFromLiteral(clauses[clauseIndex][j'])] == -1
   {
     ghost var tau := truthAssignment[..];
     var clause := clauses[clauseIndex];
@@ -1172,16 +1172,16 @@ class Formula extends DataStructures {
     assert clauseLen > 0;
 
     while (k >= 0)
-      invariant -1 <= k < clauseLen;
+      invariant -1 <= k < clauseLen
       invariant forall k' :: k < k' < clauseLen ==>
-        getLiteralValue(tau, clause[k']) != 1;
-      invariant countTrueLiterals(tau, clause[k + 1..]) == 0;
-      invariant countFalseLiterals(tau, clause[k+1..]) == flc;
-      invariant flc == clauseLen-1-k ==> ok == false;
-      invariant flc < clauseLen-1-k ==> ok == true;
-      invariant ok ==> 0 <= index < clauseLen;
-      invariant ok ==> getLiteralValue(tau, clause[index]) == -1;
-      decreases k;
+        getLiteralValue(tau, clause[k']) != 1
+      invariant countTrueLiterals(tau, clause[k + 1..]) == 0
+      invariant countFalseLiterals(tau, clause[k+1..]) == flc
+      invariant flc == clauseLen-1-k ==> ok == false
+      invariant flc < clauseLen-1-k ==> ok == true
+      invariant ok ==> 0 <= index < clauseLen
+      invariant ok ==> getLiteralValue(tau, clause[index]) == -1
+      decreases k
     {
       if (getLiteralValue(tau, clause[k]) == 0) {
         flc := flc + 1;
@@ -1203,21 +1203,21 @@ class Formula extends DataStructures {
   }
 
   lemma notEmptyNoEmptyClauses_existUnsetLiteralInClauses()
-    requires valid();
-    requires !hasEmptyClause();
-    requires !isEmpty();
+    requires valid()
+    requires !hasEmptyClause()
+    requires !isEmpty()
 
     ensures forall i :: 0 <= i < |clauses| && trueLiteralsCount[i] == 0
                     && falseLiteralsCount[i] < clauseLength[i] ==>
             exists j' :: 0 <= j' < clauseLength[i] &&
                         validLiteral(clauses[i][j']) &&
-        truthAssignment[getVariableFromLiteral(clauses[i][j'])] == -1;
+        truthAssignment[getVariableFromLiteral(clauses[i][j'])] == -1
   {
     forall (i | 0 <= i < clausesCount && trueLiteralsCount[i] == 0
                     && falseLiteralsCount[i] < clauseLength[i])
         ensures exists j' :: 0 <= j' < clauseLength[i] &&
                     validLiteral(clauses[i][j']) &&
-        truthAssignment[getVariableFromLiteral(clauses[i][j'])] == -1;
+        truthAssignment[getVariableFromLiteral(clauses[i][j'])] == -1
     {
       maybeClause_existUnsetLiteralInClause(i);
     }
@@ -1227,14 +1227,14 @@ class Formula extends DataStructures {
     reads this, traceDLStart, traceDLEnd, traceVariable, traceValue,
           truthAssignment, trueLiteralsCount,
           falseLiteralsCount, clauseLength,
-          positiveLiteralsToClauses, negativeLiteralsToClauses;
-    requires valid();
+          positiveLiteralsToClauses, negativeLiteralsToClauses
+    requires valid()
     ensures hasEmptyClause() == true ==>
       exists i :: 0 <= i < |clauses|
-               && falseLiteralsCount[i] as int == |clauses[i]|;
+               && falseLiteralsCount[i] as int == |clauses[i]|
     ensures hasEmptyClause() == false ==>
       forall i :: 0 <= i < |clauses| ==>
-        falseLiteralsCount[i] as int < |clauses[i]|;
+        falseLiteralsCount[i] as int < |clauses[i]|
   {
     if i : Int32.t :| 0 <= i < clausesCount && falseLiteralsCount[i] == clauseLength[i]
       then true
@@ -1242,22 +1242,22 @@ class Formula extends DataStructures {
   }
 
   method getHasEmptyClause() returns (ok : bool)
-    requires valid();
+    requires valid()
 
-    ensures ok <==> hasEmptyClause();
+    ensures ok <==> hasEmptyClause()
     ensures ok ==>
       exists i :: 0 <= i < clausesCount
-               && falseLiteralsCount[i] == clauseLength[i];
+               && falseLiteralsCount[i] == clauseLength[i]
 
     ensures !ok ==>
       forall i :: 0 <= i < clausesCount ==>
-        falseLiteralsCount[i] < clauseLength[i];
+        falseLiteralsCount[i] < clauseLength[i]
   {
     var k : Int32.t := 0;
     while (k < clausesCount)
-      invariant 0 <= k <= clausesCount;
+      invariant 0 <= k <= clausesCount
       invariant forall k' :: 0 <= k' < k ==>
-        falseLiteralsCount[k'] < clauseLength[k'];
+        falseLiteralsCount[k'] < clauseLength[k']
     {
       if (falseLiteralsCount[k] == clauseLength[k]) {
         return true;
@@ -1272,15 +1272,15 @@ class Formula extends DataStructures {
     reads this, traceDLStart, traceDLEnd, traceVariable, traceValue,
           truthAssignment, trueLiteralsCount,
           falseLiteralsCount, clauseLength,
-          positiveLiteralsToClauses, negativeLiteralsToClauses;
-    requires valid();
-    requires !hasEmptyClause();
+          positiveLiteralsToClauses, negativeLiteralsToClauses
+    requires valid()
+    requires !hasEmptyClause()
     ensures isEmpty() == true ==>
       forall i :: 0 <= i < |clauses| ==>
-        trueLiteralsCount[i] > 0;
+        trueLiteralsCount[i] > 0
     ensures isEmpty() == false ==>
       exists i :: 0 <= i < |clauses|
-               && trueLiteralsCount[i] == 0;
+               && trueLiteralsCount[i] == 0
   {
     if i : Int32.t :| 0 <= i < clausesCount && trueLiteralsCount[i] == 0
       then false
@@ -1288,22 +1288,22 @@ class Formula extends DataStructures {
   }
 
   method getIsEmpty() returns (ok : bool)
-    requires valid();
-    requires !hasEmptyClause();
+    requires valid()
+    requires !hasEmptyClause()
 
-    ensures ok <==> isEmpty();
+    ensures ok <==> isEmpty()
     ensures ok ==>
       forall i :: 0 <= i < clausesCount ==>
-        trueLiteralsCount[i] > 0;
+        trueLiteralsCount[i] > 0
     ensures !ok ==>
       exists i :: 0 <= i < clausesCount
-               && trueLiteralsCount[i] == 0;
+               && trueLiteralsCount[i] == 0
   {
     var k : Int32.t := 0;
     while (k < clausesCount)
-      invariant 0 <= k <= clausesCount;
+      invariant 0 <= k <= clausesCount
       invariant forall k' :: 0 <= k' < k ==>
-        trueLiteralsCount[k'] > 0;
+        trueLiteralsCount[k'] > 0
     {
       if (trueLiteralsCount[k] == 0) {
         return false;
@@ -1315,22 +1315,22 @@ class Formula extends DataStructures {
   }
 
   method level0UnitPropagation()
-    requires valid();
-    requires decisionLevel == -1;
+    requires valid()
+    requires decisionLevel == -1
 
     modifies truthAssignment, trueLiteralsCount,
              falseLiteralsCount, traceDLStart, traceDLEnd, traceValue,
-             traceVariable, `assignmentsTrace, `decisionLevel;
+             traceVariable, `assignmentsTrace, `decisionLevel
 
-    ensures valid();
+    ensures valid()
     ensures decisionLevel > -1 ==>
       traceDLStart[decisionLevel] <
-        traceDLEnd[decisionLevel];
+        traceDLEnd[decisionLevel]
 
     ensures (
       isSatisfiableExtend(old(truthAssignment[..])) <==>
         isSatisfiableExtend(truthAssignment[..])
-    );
+    )
   {
     var i := 0;
     increaseDecisionLevel();
@@ -1338,13 +1338,13 @@ class Formula extends DataStructures {
     while (i < clausesCount)
       modifies truthAssignment, trueLiteralsCount,
              falseLiteralsCount, traceDLStart, traceDLEnd, traceValue,
-             traceVariable, `assignmentsTrace;
-      invariant 0 <= i <= clausesCount;
-      invariant valid();
+             traceVariable, `assignmentsTrace
+      invariant 0 <= i <= clausesCount
+      invariant valid()
       invariant (
         isSatisfiableExtend(old(truthAssignment[..])) <==>
           isSatisfiableExtend(truthAssignment[..])
-      );
+      )
     {
       if (trueLiteralsCount[i] == 0 &&
         falseLiteralsCount[i] + 1 == clauseLength[i]) {
@@ -1360,18 +1360,18 @@ class Formula extends DataStructures {
   }
 
   lemma notEmptyNoEmptyClauses_traceNotFull()
-    requires valid();
-    requires !hasEmptyClause();
-    requires !isEmpty();
-    requires decisionLevel > -1 ==> traceDLStart[decisionLevel] < traceDLEnd[decisionLevel];
+    requires valid()
+    requires !hasEmptyClause()
+    requires !isEmpty()
+    requires decisionLevel > -1 ==> traceDLStart[decisionLevel] < traceDLEnd[decisionLevel]
 
-    ensures decisionLevel < variablesCount - 1;
+    ensures decisionLevel < variablesCount - 1
   {
     if (decisionLevel == variablesCount - 1) {
       ifFull_containsAllVariables();
 
       forall v | 0 <= v < variablesCount
-        ensures truthAssignment[v] != -1;
+        ensures truthAssignment[v] != -1
       {
         if (truthAssignment[v] == -1) {
           assert (v, true) !in assignmentsTrace;
@@ -1394,10 +1394,10 @@ class Formula extends DataStructures {
     reads this, traceDLStart, traceDLEnd, traceVariable, traceValue,
           truthAssignment, trueLiteralsCount,
           falseLiteralsCount, clauseLength,
-          positiveLiteralsToClauses, negativeLiteralsToClauses;
-    requires valid();
-    requires validVariable(variable);
-    requires decisionLevel > -1;
+          positiveLiteralsToClauses, negativeLiteralsToClauses
+    requires valid()
+    requires validVariable(variable)
+    requires decisionLevel > -1
   {
     exists j :: 0 <= j < traceDLEnd[decisionLevel] &&
       traceVariable[j] == variable
@@ -1407,12 +1407,12 @@ class Formula extends DataStructures {
     reads this, traceDLStart, traceDLEnd, traceVariable, traceValue,
           truthAssignment, trueLiteralsCount,
           falseLiteralsCount, clauseLength,
-          positiveLiteralsToClauses, negativeLiteralsToClauses;
-    requires valid();
-    requires validVariable(variable);
-    requires decisionLevel > -1;
-    requires decisionLevel == variablesCount - 1;
-    requires traceDLStart[decisionLevel] < traceDLEnd[decisionLevel];
+          positiveLiteralsToClauses, negativeLiteralsToClauses
+    requires valid()
+    requires validVariable(variable)
+    requires decisionLevel > -1
+    requires decisionLevel == variablesCount - 1
+    requires traceDLStart[decisionLevel] < traceDLEnd[decisionLevel]
   {
     exists x :: x in assignmentsTrace && x.0 == variable
   }
@@ -1420,17 +1420,17 @@ class Formula extends DataStructures {
 
 
   lemma ifFull_containsAllVariables()
-    requires valid();
-    requires !hasEmptyClause();
-    requires !isEmpty();
-    requires decisionLevel == variablesCount - 1;
-    requires traceDLStart[decisionLevel] < traceDLEnd[decisionLevel];
+    requires valid()
+    requires !hasEmptyClause()
+    requires !isEmpty()
+    requires decisionLevel == variablesCount - 1
+    requires traceDLStart[decisionLevel] < traceDLEnd[decisionLevel]
 
     ensures forall v :: 0 <= v < variablesCount ==>
-      occursInTrace(v);
+      occursInTrace(v)
 
     ensures forall v :: 0 <= v < variablesCount ==>
-      occursInAssignmentsTrace(v);
+      occursInAssignmentsTrace(v)
   {
     var L: set<Int32.t>, R: set<Int32.t> := {}, Utils.RangeSet(0, variablesCount);
     var i : Int32.t := 0;
@@ -1439,15 +1439,15 @@ class Formula extends DataStructures {
     forall_validAssignmentTrace_traceDLStartStrictlyOrdered();
 
     while (i < variablesCount)
-      invariant 0 <= i <= variablesCount;
-      invariant L == set j | 0 <= j < i :: traceVariable[traceDLStart[j]];
-      invariant forall v :: v in L ==> validVariable(v);
-      invariant forall v :: v in L ==> occursInTrace(v);
+      invariant 0 <= i <= variablesCount
+      invariant L == set j | 0 <= j < i :: traceVariable[traceDLStart[j]]
+      invariant forall v :: v in L ==> validVariable(v)
+      invariant forall v :: v in L ==> occursInTrace(v)
       invariant forall v :: 0 <= v < variablesCount ==>
-        v in L || v in R;
-      invariant |R| == (variablesCount - i) as int;
+        v in L || v in R
+      invariant |R| == (variablesCount - i) as int
 
-      decreases variablesCount - i;
+      decreases variablesCount - i
     {
       L, R := L + {traceVariable[traceDLStart[i]]}, R - {traceVariable[traceDLStart[i]]};
       i := i + 1;
@@ -1457,7 +1457,7 @@ class Formula extends DataStructures {
       v in L && occursInTrace(v);
 
     forall v | 0 <= v < variablesCount
-      ensures occursInAssignmentsTrace(v);
+      ensures occursInAssignmentsTrace(v)
     {
       assert occursInTrace(v);
       var j :| 0 <= j < variablesCount && traceVariable[traceDLStart[j]] == v;
@@ -1474,10 +1474,10 @@ class Formula extends DataStructures {
   }
 
   lemma allVariablesSet_done()
-    requires valid();
+    requires valid()
     requires forall v :: validVariable(v) ==>
-      isVariableSet(truthAssignment[..], v);
-    ensures hasEmptyClause() || isEmpty();
+      isVariableSet(truthAssignment[..], v)
+    ensures hasEmptyClause() || isEmpty()
   {
     if (!hasEmptyClause()) {
       if (!isEmpty()) {
@@ -1487,11 +1487,11 @@ class Formula extends DataStructures {
           falseLiteralsCount[k] as int < |clauses[k]|;
 
         while (k < |clauses|)
-          invariant 0 <= k <= |clauses|;
+          invariant 0 <= k <= |clauses|
           invariant forall k' :: 0 <= k' < k ==>
-                      trueLiteralsCount[k'] > 0;
+                      trueLiteralsCount[k'] > 0
 
-          decreases |clauses| - k;
+          decreases |clauses| - k
         {
           assert validClause(clauses[k]);
           assert falseLiteralsCount[k] as int < |clauses[k]|;
@@ -1510,14 +1510,14 @@ class Formula extends DataStructures {
   }
 
   lemma tauFullClauseNotEmpty_clauseIsSatisfied(cI : int)
-    requires valid();
-    requires 0 <= cI < |clauses|;
-    requires validClause(clauses[cI]);
+    requires valid()
+    requires 0 <= cI < |clauses|
+    requires validClause(clauses[cI])
     requires forall x :: x in clauses[cI] ==>
-      isVariableSet(truthAssignment[..], getVariableFromLiteral(x));
-    requires falseLiteralsCount[cI] as int < |clauses[cI]|;
+      isVariableSet(truthAssignment[..], getVariableFromLiteral(x))
+    requires falseLiteralsCount[cI] as int < |clauses[cI]|
 
-    ensures trueLiteralsCount[cI] > 0;
+    ensures trueLiteralsCount[cI] > 0
   {
     var tau := truthAssignment[..];
     var clause := clauses[cI];
@@ -1529,11 +1529,11 @@ class Formula extends DataStructures {
       var k := |clause| - 1;
 
       while (k > 0)
-        invariant 0 <= k <= |clause|;
+        invariant 0 <= k <= |clause|
 
-        invariant countFalseLiterals(tau, clause[k..]) as int == |clause| - k;
+        invariant countFalseLiterals(tau, clause[k..]) as int == |clause| - k
 
-        decreases k;
+        decreases k
       {
         k := k - 1;
       }
@@ -1546,12 +1546,12 @@ class Formula extends DataStructures {
   }
 
   lemma existsTrueLiteral_countTrueLiteralsPositive(clause : seq<Int32.t>, truthAssignment : seq<Int32.t>)
-    requires valid();
-    requires validValuesTruthAssignment(truthAssignment);
-    requires validClause(clause);
-    requires exists x :: x in clause && getLiteralValue(truthAssignment, x) == 1;
+    requires valid()
+    requires validValuesTruthAssignment(truthAssignment)
+    requires validClause(clause)
+    requires exists x :: x in clause && getLiteralValue(truthAssignment, x) == 1
 
-    ensures countTrueLiterals(truthAssignment, clause) > 0;
+    ensures countTrueLiterals(truthAssignment, clause) > 0
   {
     if (|clause| == 0) {}
     else if (getLiteralValue(truthAssignment, clause[0]) == 1) {}
@@ -1565,23 +1565,23 @@ class Formula extends DataStructures {
 
 
   lemma unitClause_existsUnsetLiteral(clauseIndex : Int32.t)
-    requires valid();
-    requires 0 <= clauseIndex as int < |clauses|;
-    requires validClause(clauses[clauseIndex]);
-    requires trueLiteralsCount[clauseIndex] == 0;
-    requires falseLiteralsCount[clauseIndex] as int + 1 == |clauses[clauseIndex]|;
+    requires valid()
+    requires 0 <= clauseIndex as int < |clauses|
+    requires validClause(clauses[clauseIndex])
+    requires trueLiteralsCount[clauseIndex] == 0
+    requires falseLiteralsCount[clauseIndex] as int + 1 == |clauses[clauseIndex]|
 
     ensures exists literal :: literal in clauses[clauseIndex]
-                && truthAssignment[getVariableFromLiteral(literal)] == -1;
+                && truthAssignment[getVariableFromLiteral(literal)] == -1
   {
     maybeClause_existUnsetLiteralInClause(clauseIndex);
   }
 
   lemma hasEmptyClause_notSatisfiable()
-    requires valid();
-    requires hasEmptyClause();
+    requires valid()
+    requires hasEmptyClause()
 
-    ensures !isSatisfiableExtend(truthAssignment[..]);
+    ensures !isSatisfiableExtend(truthAssignment[..])
   {
     var tau := truthAssignment[..];
     var clauseIndex : Int32.t :| 0 <= clauseIndex as int < |clauses|
@@ -1602,13 +1602,13 @@ class Formula extends DataStructures {
   }
 
   lemma allLiteralsSetToFalse_clauseUnsatisfied(clauseIndex : Int32.t)
-    requires valid();
-    requires 0 <= clauseIndex as int < |clauses|;
-    requires falseLiteralsCount[clauseIndex] as int == |clauses[clauseIndex]|;
-    requires validClause(clauses[clauseIndex]);
+    requires valid()
+    requires 0 <= clauseIndex as int < |clauses|
+    requires falseLiteralsCount[clauseIndex] as int == |clauses[clauseIndex]|
+    requires validClause(clauses[clauseIndex])
 
     ensures forall literal :: literal in clauses[clauseIndex] ==>
-              getLiteralValue(truthAssignment[..], literal) == 0;
+              getLiteralValue(truthAssignment[..], literal) == 0
   {
     var clause := clauses[clauseIndex];
     var k : Int32.t := 0;
@@ -1616,29 +1616,29 @@ class Formula extends DataStructures {
     var tau := truthAssignment[..];
 
     while (k as int < |clause|)
-      invariant 0 <= k as int <= |clause|;
+      invariant 0 <= k as int <= |clause|
       invariant countFalseLiterals(tau, clause[k..]) ==
-                  falseLiteralsCount[clauseIndex] - k;
+                  falseLiteralsCount[clauseIndex] - k
       invariant forall k' :: 0 <= k' < k ==>
-        getLiteralValue(tau, clause[k']) == 0;
-      decreases |clause| - k as int;
+        getLiteralValue(tau, clause[k']) == 0
+      decreases |clause| - k as int
     {
       k := k + 1;
     }
   }
 
   lemma isEmpty_sastisfied()
-    requires valid();
-    requires !hasEmptyClause();
-    requires isEmpty();
-    ensures isSatisfiableExtend(truthAssignment[..]);
+    requires valid()
+    requires !hasEmptyClause()
+    requires isEmpty()
+    ensures isSatisfiableExtend(truthAssignment[..])
     ensures isSatisfiableTruthAssignment(truthAssignment[..], truthAssignment[..])
   {
     assert forall i :: 0 <= i < |clauses| ==>
         trueLiteralsCount[i] > 0;
 
     forall i : Int32.t | 0 <= i as int < |clauses|
-      ensures isClauseSatisfied(truthAssignment[..], i);
+      ensures isClauseSatisfied(truthAssignment[..], i)
     {
       countTrueLiteralsX_existsTrueLiteral(truthAssignment[..], clauses[i]);
     }
@@ -1651,20 +1651,20 @@ class Formula extends DataStructures {
   }
 
   lemma partialTauSatisfied_isSatisfiableExtend(tau : seq<Int32.t>)
-    requires validVariablesCount();
-    requires validValuesTruthAssignment(tau);
-    requires validClauses();
-    requires isSatisfied(tau);
+    requires validVariablesCount()
+    requires validValuesTruthAssignment(tau)
+    requires validClauses()
+    requires isSatisfied(tau)
 
-    ensures isSatisfiableExtend(tau);
-    decreases countUnsetVariables(tau);
+    ensures isSatisfiableExtend(tau)
+    decreases countUnsetVariables(tau)
   {
     if (isTauComplete(tau)) {
     } else {
       var x :| 0 <= x < |tau| && tau[x] == -1;
       var tau' := tau[x := 0];
       forall i : Int32.t | 0 <= i as int < |clauses|
-        ensures isClauseSatisfied(tau', i);
+        ensures isClauseSatisfied(tau', i)
       {
         assert isClauseSatisfied(tau, i);
       }
@@ -1672,11 +1672,11 @@ class Formula extends DataStructures {
       var k := |tau'|-1;
 
       while (k > 0)
-        invariant 0 <= k < |tau'|;
+        invariant 0 <= k < |tau'|
         invariant x < k < |tau'| ==>
-          countUnsetVariables(tau'[k..]) == countUnsetVariables(tau[k..]);
+          countUnsetVariables(tau'[k..]) == countUnsetVariables(tau[k..])
         invariant 0 <= k <= x ==>
-          countUnsetVariables(tau'[k..])+1 == countUnsetVariables(tau[k..]);
+          countUnsetVariables(tau'[k..])+1 == countUnsetVariables(tau[k..])
       {
         k := k - 1;
       }
@@ -1691,24 +1691,24 @@ class Formula extends DataStructures {
     clauseIndex : Int32.t,
     literal : Int32.t
   )
-    requires validVariablesCount();
-    requires validClauses();
-    requires validValuesTruthAssignment(truthAssignment);
-    requires validTrueLiteralsCount(truthAssignment);
-    requires validFalseLiteralsCount(truthAssignment);
-    requires 0 <= clauseIndex as int < |clauses|;
-    requires validClause(clauses[clauseIndex]);
-    requires validLiteral(literal);
+    requires validVariablesCount()
+    requires validClauses()
+    requires validValuesTruthAssignment(truthAssignment)
+    requires validTrueLiteralsCount(truthAssignment)
+    requires validFalseLiteralsCount(truthAssignment)
+    requires 0 <= clauseIndex as int < |clauses|
+    requires validClause(clauses[clauseIndex])
+    requires validLiteral(literal)
 
     // the clause is unit
-    requires falseLiteralsCount[clauseIndex] as int + 1 == |clauses[clauseIndex]|;
-    requires literal in clauses[clauseIndex];
-    requires getLiteralValue(truthAssignment, literal) == -1;
+    requires falseLiteralsCount[clauseIndex] as int + 1 == |clauses[clauseIndex]|
+    requires literal in clauses[clauseIndex]
+    requires getLiteralValue(truthAssignment, literal) == -1
     requires forall literal :: literal in clauses[clauseIndex] ==>
-              getLiteralValue(truthAssignment, literal) != 1;
+              getLiteralValue(truthAssignment, literal) != 1
 
     ensures forall literal' :: literal' in clauses[clauseIndex] && literal' != literal ==>
-            getLiteralValue(truthAssignment, literal') != -1;
+            getLiteralValue(truthAssignment, literal') != -1
   {
     var clause := clauses[clauseIndex];
     var literalIndex :| 0 <= literalIndex < |clause| && clause[literalIndex] == literal;
@@ -1731,16 +1731,16 @@ class Formula extends DataStructures {
 
         var k := |clause|-1;
         while (k >= 0)
-          invariant -1 <= k < |clause|;
-          invariant 0 <= a < b < |clause|;
+          invariant -1 <= k < |clause|
+          invariant 0 <= a < b < |clause|
           invariant b <= k ==>
-            countFalseLiterals(truthAssignment, clause[k+1..]) as int <= |clause|-(k+1);
+            countFalseLiterals(truthAssignment, clause[k+1..]) as int <= |clause|-(k+1)
           invariant a <= k < b  ==>
-            countFalseLiterals(truthAssignment, clause[k+1..]) as int <= |clause|-(k+1)-1;
+            countFalseLiterals(truthAssignment, clause[k+1..]) as int <= |clause|-(k+1)-1
           invariant k < a  ==>
-            countFalseLiterals(truthAssignment, clause[k+1..]) as int <= |clause|-(k+1)-2;
+            countFalseLiterals(truthAssignment, clause[k+1..]) as int <= |clause|-(k+1)-2
 
-          decreases k;
+          decreases k
         {
           k := k-1;
         }
@@ -1754,23 +1754,23 @@ class Formula extends DataStructures {
     clauseIndex : Int32.t,
     literal : Int32.t
   )
-    requires validVariablesCount();
-    requires validClauses();
-    requires validValuesTruthAssignment(truthAssignment);
-    requires validTrueLiteralsCount(truthAssignment);
-    requires validFalseLiteralsCount(truthAssignment);
-    requires 0 <= clauseIndex as int < |clauses|;
-    requires validClause(clauses[clauseIndex]);
-    requires validLiteral(literal);
-    requires trueLiteralsCount[clauseIndex] == 0;
-    requires falseLiteralsCount[clauseIndex] as int + 1 == |clauses[clauseIndex]|;
-    requires truthAssignment[getVariableFromLiteral(literal)] == -1;
-    requires literal in clauses[clauseIndex];
+    requires validVariablesCount()
+    requires validClauses()
+    requires validValuesTruthAssignment(truthAssignment)
+    requires validTrueLiteralsCount(truthAssignment)
+    requires validFalseLiteralsCount(truthAssignment)
+    requires 0 <= clauseIndex as int < |clauses|
+    requires validClause(clauses[clauseIndex])
+    requires validLiteral(literal)
+    requires trueLiteralsCount[clauseIndex] == 0
+    requires falseLiteralsCount[clauseIndex] as int + 1 == |clauses[clauseIndex]|
+    requires truthAssignment[getVariableFromLiteral(literal)] == -1
+    requires literal in clauses[clauseIndex]
 
     ensures (
       ghost var (variable, value) := convertLVtoVI(literal, false);
       !isSatisfiableExtend(truthAssignment[variable as int := value])
-    );
+    )
   {
     var clause := clauses[clauseIndex];
     var (variable, value) := convertLVtoVI(literal, false);
@@ -1784,10 +1784,10 @@ class Formula extends DataStructures {
     var k := |clause| - 1;
 
     while (k >= 0)
-      invariant -1 <= k < |clause|;
+      invariant -1 <= k < |clause|
       invariant forall k' :: k < k' < |clause| ==>
-        getLiteralValue(tau, clause[k']) == 0;
-      decreases k;
+        getLiteralValue(tau, clause[k']) == 0
+      decreases k
     {
       if (getLiteralValue(tau, clause[k]) == 1) {
         assert literal in clause;
@@ -1832,21 +1832,21 @@ class Formula extends DataStructures {
     tau : seq<Int32.t>,
     variable : Int32.t
   )
-    requires |tau| <= Int32.max as int;
-    requires 0 <= variable as int < |tau|;
-    requires tau[variable] in [0, 1];
-    ensures countUnsetVariables(tau) as int < |tau|;
+    requires |tau| <= Int32.max as int
+    requires 0 <= variable as int < |tau|
+    requires tau[variable] in [0, 1]
+    ensures countUnsetVariables(tau) as int < |tau|
   {
     var k := |tau| - 1;
 
     while (k >= 0)
-      invariant -1 <= k < |tau|;
+      invariant -1 <= k < |tau|
 
       invariant forall j :: k < j < |tau| && j > variable as int ==>
-            countUnsetVariables(tau[j..]) as int <= |tau[j..]|;
+            countUnsetVariables(tau[j..]) as int <= |tau[j..]|
       invariant forall j :: k < j < |tau| && j <= variable as int ==>
-            countUnsetVariables(tau[j..]) as int < |tau[j..]|;
-      decreases k;
+            countUnsetVariables(tau[j..]) as int < |tau[j..]|
+      decreases k
     {
       if (k == variable as int) {
         assert tau[variable] != -1;
@@ -1861,13 +1861,13 @@ class Formula extends DataStructures {
     variable : Int32.t,
     clause : seq<Int32.t>
   )
-    requires validVariablesCount();
-    requires validValuesTruthAssignment(tau);
-    requires validClause(clause);
-    requires validVariable(variable);
-    requires tau[variable] == -1;
-    requires variable+1 in clause || -variable-1 in clause;
-    ensures countTrueLiterals(tau, clause) as int < |clause|;
+    requires validVariablesCount()
+    requires validValuesTruthAssignment(tau)
+    requires validClause(clause)
+    requires validVariable(variable)
+    requires tau[variable] == -1
+    requires variable+1 in clause || -variable-1 in clause
+    ensures countTrueLiterals(tau, clause) as int < |clause|
   {
     var literal : Int32.t := variable + 1;
     if (variable+1 !in clause) {
@@ -1876,10 +1876,10 @@ class Formula extends DataStructures {
     var k := |clause| - 1;
 
     while (k >= 0 && clause[k] != literal)
-      invariant -1 <= k < |clause|;
-      invariant countTrueLiterals(tau, clause[k + 1..]) as int <= |clause[k + 1..]|;
-      invariant forall j :: k < j < |clause| ==> clause[j] != literal;
-      decreases k;
+      invariant -1 <= k < |clause|
+      invariant countTrueLiterals(tau, clause[k + 1..]) as int <= |clause[k + 1..]|
+      invariant forall j :: k < j < |clause| ==> clause[j] != literal
+      decreases k
     {
       k := k - 1;
     }
@@ -1894,9 +1894,9 @@ class Formula extends DataStructures {
       assert countTrueLiterals(tau, clause[k..]) as int < |clause[k..]|;
       k := k - 1;
       while (k >= 0)
-        invariant -1 <= k < |clause|;
-        invariant countTrueLiterals(tau, clause[k + 1..]) as int < |clause[k + 1..]|;
-        decreases k;
+        invariant -1 <= k < |clause|
+        invariant countTrueLiterals(tau, clause[k + 1..]) as int < |clause[k + 1..]|
+        decreases k
       {
         k := k - 1;
       }
@@ -1904,13 +1904,13 @@ class Formula extends DataStructures {
   }
 
   lemma unsetVariable_countFalseLiteralsLessThanLength(tau : seq<Int32.t>, variable : Int32.t, clause : seq<Int32.t>)
-    requires validVariablesCount();
-    requires validValuesTruthAssignment(tau);
-    requires validClause(clause);
-    requires validVariable(variable);
-    requires tau[variable] == -1;
-    requires variable+1 in clause || -variable-1 in clause;
-    ensures countFalseLiterals(tau, clause) as int < |clause|;
+    requires validVariablesCount()
+    requires validValuesTruthAssignment(tau)
+    requires validClause(clause)
+    requires validVariable(variable)
+    requires tau[variable] == -1
+    requires variable+1 in clause || -variable-1 in clause
+    ensures countFalseLiterals(tau, clause) as int < |clause|
   {
     var literal : Int32.t := variable + 1;
     if (variable+1 !in clause) {
@@ -1919,10 +1919,10 @@ class Formula extends DataStructures {
     var k := |clause| - 1;
 
     while (k >= 0 && clause[k] != literal)
-      invariant -1 <= k < |clause|;
-      invariant countFalseLiterals(tau, clause[k + 1..]) as int <= |clause[k + 1..]|;
-      invariant forall j :: k < j < |clause| ==> clause[j] != literal;
-      decreases k;
+      invariant -1 <= k < |clause|
+      invariant countFalseLiterals(tau, clause[k + 1..]) as int <= |clause[k + 1..]|
+      invariant forall j :: k < j < |clause| ==> clause[j] != literal
+      decreases k
     {
       k := k - 1;
     }
@@ -1937,9 +1937,9 @@ class Formula extends DataStructures {
       assert countFalseLiterals(tau, clause[k..]) as int < |clause[k..]|;
       k := k - 1;
       while (k >= 0)
-        invariant -1 <= k < |clause|;
-        invariant countFalseLiterals(tau, clause[k + 1..]) as int < |clause[k + 1..]|;
-        decreases k;
+        invariant -1 <= k < |clause|
+        invariant countFalseLiterals(tau, clause[k + 1..]) as int < |clause[k + 1..]|
+        decreases k
       {
         k := k - 1;
       }
@@ -1950,15 +1950,15 @@ class Formula extends DataStructures {
     tau : seq<Int32.t>,
     variable : Int32.t
   )
-    requires validVariablesCount();
-    requires validClauses();
-    requires validValuesTruthAssignment(tau);
-    requires validVariable(variable);
+    requires validVariablesCount()
+    requires validClauses()
+    requires validValuesTruthAssignment(tau)
+    requires validVariable(variable)
 
-    requires !isSatisfiableExtend(tau[variable as int := 0]);
-    requires !isSatisfiableExtend(tau[variable as int := 1]);
+    requires !isSatisfiableExtend(tau[variable as int := 0])
+    requires !isSatisfiableExtend(tau[variable as int := 1])
 
-    ensures !isSatisfiableExtend(tau);
+    ensures !isSatisfiableExtend(tau)
   {
     if (isSatisfiableExtend(tau)) {
       ghost var tauT := getExtendedCompleteTau(tau);
@@ -1976,16 +1976,16 @@ class Formula extends DataStructures {
     variable : Int32.t,
     value : Int32.t
   )
-    requires validVariablesCount();
-    requires validClauses();
-    requires validValuesTruthAssignment(tau);
-    requires validVariable(variable);
-    requires value in [0,1];
-    requires tau[variable] == -1;
+    requires validVariablesCount()
+    requires validClauses()
+    requires validValuesTruthAssignment(tau)
+    requires validVariable(variable)
+    requires value in [0,1]
+    requires tau[variable] == -1
 
-    requires isSatisfiableExtend(tau[variable as int := value]);
+    requires isSatisfiableExtend(tau[variable as int := value])
 
-    ensures isSatisfiableExtend(tau);
+    ensures isSatisfiableExtend(tau)
   {
     ghost var tau' := tau[variable as int := value];
     assert isSatisfiableExtend(tau');

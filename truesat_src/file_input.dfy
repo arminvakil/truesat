@@ -1,6 +1,6 @@
 module {:extern "FileInput"} FileInput {
     class {:extern "Reader"} Reader {
-        static function method {:extern "getContent"} getContent() : array<char>
-        static function method {:extern "getTimestamp"} getTimestamp() : int 
+        static method {:extern "getContent"} {:axiom} getContent() returns (a: array<char>)
+        static method {:extern "getTimestamp"} getTimestamp() returns (x: int)
     }
 }

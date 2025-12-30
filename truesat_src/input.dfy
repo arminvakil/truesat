@@ -13,7 +13,7 @@ module Input {
 
     method getInput() returns (result : Maybe<(Int32.t, seq<seq<Int32.t>>)>)
       ensures result.Just? ==>
-        InputPredicate.valid(result.value);
+        InputPredicate.valid(result.value)
     {
       var input := FileInput.Reader.getContent();
       if (0 < input.Length < Int32.max as int) {
@@ -25,8 +25,8 @@ module Input {
       }
     }
 
-    function method getTimestamp() : int
+    method getTimestamp() returns (x:int)
     {
-      FileInput.Reader.getTimestamp()
+      x := FileInput.Reader.getTimestamp();
     }
 }

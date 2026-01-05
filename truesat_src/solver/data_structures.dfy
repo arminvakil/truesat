@@ -45,7 +45,7 @@ trait DataStructures {
     reads `variablesCount
   {
     |clause| < Int32.max as int &&
-    (forall x, y :: 0 <= x < y < |clause| ==>
+    (forall x, y | 0 <= x < y < |clause| ::
       clause[x] != clause[y])
     &&
     (forall literal :: (literal in clause) ==>
@@ -81,7 +81,7 @@ trait DataStructures {
     0 <= variable < variablesCount
   }
 
-  predicate validAssignmentTrace()
+  ghost predicate validAssignmentTrace()
     reads `variablesCount, `decisionLevel, `traceDLStart, 
           `traceDLEnd, `traceVariable, `traceValue, 
           traceDLStart, traceDLEnd, traceVariable,
@@ -163,7 +163,7 @@ trait DataStructures {
     )
   }
 
-  predicate validAssignmentTraceGhost()
+  ghost predicate validAssignmentTraceGhost()
     reads `variablesCount, `decisionLevel, `traceDLStart, 
           `traceDLEnd, `traceVariable, `traceValue, 
           traceDLStart, traceDLEnd, traceVariable,
@@ -205,7 +205,7 @@ trait DataStructures {
       -1 <= truthAssignment[i] <= 1) 
   }
 
-  predicate validTruthAssignment()
+  ghost predicate validTruthAssignment()
     reads this, traceVariable, traceValue, traceDLStart, traceDLEnd,
           truthAssignment
     requires validVariablesCount()
@@ -512,7 +512,7 @@ trait DataStructures {
     (positiveLiteralsToClauses != negativeLiteralsToClauses)
   }
 
-  predicate valid() 
+  ghost predicate valid() 
     reads this, traceDLStart, traceDLEnd, traceVariable, traceValue, 
           truthAssignment, trueLiteralsCount, 
           falseLiteralsCount, clauseLength,
@@ -677,8 +677,7 @@ trait DataStructures {
     requires validClause(clause)
     requires newTau[variable] == 1 ==> variable+1 in clause
     requires newTau[variable] == 0 ==> -variable-1 in clause
-    requires forall x : Int32.t | 0 <= x as int < |oldTau| && x != variable
-      :: oldTau[x] == newTau[x]
+    requires forall x : Int32.t :: 0 <= x as int < |oldTau| && x != variable ==> oldTau[x] == newTau[x]
     requires oldTau[variable] == -1
     requires newTau[variable] in [0, 1]
     requires countTrueLiterals(oldTau, clause) as int < |clause|
@@ -1203,7 +1202,7 @@ trait DataStructures {
     forall i :: 0 <= i < |tau| ==> tau[i] != -1
   }
 
-  function getExtendedCompleteTau(tau : seq<Int32.t>) : seq<Int32.t>
+  ghost function getExtendedCompleteTau(tau : seq<Int32.t>) : seq<Int32.t>
     reads `variablesCount, `clauses, `clausesCount,
           `clauseLength, clauseLength
     requires validVariablesCount()
@@ -1228,7 +1227,7 @@ trait DataStructures {
     tau'
   }
 
-  predicate isSatisfiableExtend(tau : seq<Int32.t>)
+  ghost predicate isSatisfiableExtend(tau : seq<Int32.t>)
     reads `variablesCount, `clauses, `clausesCount,
           `clauseLength, clauseLength
     requires validVariablesCount()

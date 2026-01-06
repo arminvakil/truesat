@@ -4,11 +4,18 @@ include "input.dfy"
 include "my_datatypes.dfy"
 include "input_predicate.dfy"
 
+method getTotalTime(starttime:int) returns (totalTime:real)
+{
+  var timestamp := Input.getTimestamp();
+  totalTime := ((timestamp-starttime) as real)/1000.0;
+}
+
 method Main() 
 {
   var starttime := Input.getTimestamp();
   var input := Input.getInput();
-  var totalTime : real := ((Input.getTimestamp()-starttime) as real)/1000.0;
+  // var totalTime : real := ((Input.getTimestamp()-starttime) as real)/1000.0;
+  var totalTime := getTotalTime(starttime);
   print "c Time to read: ", totalTime, "s\n";
 
   match input {
@@ -18,12 +25,14 @@ method Main()
       starttime := Input.getTimestamp();
       var formula := new Formula(variablesCount, clauses);
       var solver := new SATSolver(formula);
-      totalTime  := ((Input.getTimestamp()-starttime) as real)/1000.0;
+      totalTime := getTotalTime(starttime);
+      // totalTime  := ((Input.getTimestamp()-starttime) as real)/1000.0;
       print "c Time to initialize: ", totalTime, "s\n";
 
       starttime := Input.getTimestamp();
       var solution := solver.start();
-      totalTime := ((Input.getTimestamp()-starttime) as real)/1000.0;
+      totalTime := getTotalTime(starttime);
+      // totalTime := ((Input.getTimestamp()-starttime) as real)/1000.0;
       print "c Time to solve: ", totalTime, "s\n";
 
       match solution {
